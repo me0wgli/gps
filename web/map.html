@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>Real Map Navigation</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="libs/leaflet.css" />
+    <link rel="stylesheet" href="map.css">
+</head>
+
+<body>
+
+
+    <div id="map"></div>
+
+    <!--  ===============================================================================  -->
+    <!-- Semi-transparent overlay -->
+    <div id="modal-overlay" class="modal-overlay"></div>
+
+    <!-- Bluetooth Device Manager - Active Scan + Multi Device -->
+    <div id="bluetooth-modal" class="bluetooth-modal">
+        <div class="bluetooth-header">
+            <div class="bluetooth-title" style="text-align: center; width: 100%;">📱 Bluetooth Device Manager</div>
+            <button class="bluetooth-close" id="bluetooth-close-btn">×</button>
+        </div>
+        <div class="bluetooth-content">
+            <div class="bt-device-empty" style="margin-bottom: 12px;">
+                🌟 VIP Exclusive! Connect up to 3 iPhones at the same time for location spoofing. 📱📱📱
+            </div>
+
+            <!-- Scan Controls -->
+            <div class="bt-scan-section">
+                <div class="bt-scan-header">
+                    <span class="bt-scan-label">🔍 Scan for Devices</span>
+                    <button id="scan-toggle-btn" class="bt-scan-btn">Start Scan</button>
+                </div>
+                <div id="scan-status" class="bt-scan-status" style="display:none;">
+                    <div class="bt-scan-spinner"></div>
+                    <span>🔍 Scanning for nearby devices...⏱️ This may take 5–20 seconds, please wait.</span>
+                </div>
+            </div>
+
+            <!-- Device List -->
+            <div class="bt-device-list-section">
+                <div class="bt-section-title">Available Devices</div>
+                <div id="device-list" class="bt-device-list">
+                    <div class="bt-device-empty">No devices found. Click "Start Scan" to search.</div>
+                </div>
+            </div>
+
+            <!-- Connected Devices -->
+            <div class="bt-connected-section">
+                <div class="bt-section-title">✅ Connected Devices <span id="connected-count" class="bt-connected-count">0</span></div>
+                <div id="connected-list" class="bt-connected-list">
+                    <div class="bt-device-empty">No devices connected.</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Simple Connecting Overlay -->
+        <div id="bt-simple-overlay" class="bt-simple-overlay" style="display:none;">
+            <div class="bt-simple-box">
+                <button id="bt-simple-cancel" class="bt-simple-cancel-btn">&times;</button>
+                <div id="bt-simple-icon" class="bt-simple-spinner"></div>
+                <div id="bt-simple-text" class="bt-simple-text">Connecting...</div>
+                <button id="bt-simple-close" class="bt-simple-close-btn" style="display:none;">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!--  ===============================================================================  -->
+
+
+    <!-- Map search box - Add functional area container -->
+    <div id="search-area" class="functional-area">
+        <div id="map-search-container">
+            <div id="search-box">
+                <input type="text" id="search-input" placeholder="e.g., 1.28522, 103.86104" autocomplete="off">
+                <button id="search-btn">🔍</button>
+                <button id="clear-btn" style="display: none;">✕</button>
+                <button id="tutorial-btn" title="How to get coordinates?">❓</button>
+            </div>
+            <div id="search-results" style="display: none;"></div>
+        </div>
+    </div>
+
+    <!-- Mode switch buttons - Add functional area container -->
+    <div id="mode-area" class="functional-area">
+        <div id="mode-switch-panel">
+            <button id="joystick-mode-btn" class="mode-btn active">
+                🕹️ Joystick
+            </button>
+            <button id="teleport-mode-btn" class="mode-btn">
+                🚀 Teleport
+            </button>
+            <!--<button id="multipoint-mode-btn" class="mode-btn">
+                🎯 Multi-Point
+            </button>-->
+        </div>
+    </div>
+
+    <!-- Status info panel - Add functional area container -->
+    <div id="status-area" class="functional-area">
+        <div id="info-panel">
+            <div id="panel-title">Status Info</div>
+            <div id="coordinates">Lat: 0.0000, Lng: 0.0000</div>
+            <div id="zoom-level">Zoom: 13</div>
+            <div id="speed-info">Speed: 0.0 m/s</div>
+            <div id="status">Ready</div>
+        </div>
+    </div>
+
+    <!-- 🔧 Bottom right control button group - Add functional area container -->
+    <div id="controls-area" class="functional-area">
+        <div id="map-controls">
+            <!-- 🆕 New: Custom zoom buttons -->
+            <div id="zoom-controls" class="zoom-controls">
+                <button id="zoom-in-btn" class="zoom-btn" title="Zoom in">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+                    </svg>
+                </button>
+                <button id="zoom-out-btn" class="zoom-btn" title="Zoom out">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M5 12H19" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Return to user location button -->
+            <button id="return-to-user-btn" class="map-control-btn" title="Return to user location">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="12" cy="12" r="3" fill="currentColor" />
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none" />
+                    <path d="M12 1v6M12 17v6M23 12h-6M7 12H1" stroke="currentColor" stroke-width="2" />
+                </svg>
+            </button>
+
+            <!-- Map style toggle button -->
+            <button id="map-style-toggle-btn" class="map-control-btn" title="Switch map style">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2L13.09 8.26L20 9L13.09 9.74L12 16L10.91 9.74L4 9L10.91 8.26L12 2Z"
+                        fill="currentColor" />
+                    <path d="M19 15L20.5 18.26L24 19L20.5 19.74L19 23L17.5 19.74L14 19L17.5 18.26L19 15Z"
+                        fill="currentColor" />
+                    <path d="M5 6L5.5 7.26L7 7.5L5.5 7.74L5 9L4.5 7.74L3 7.5L4.5 7.26L5 6Z" fill="currentColor" />
+                </svg>
+            </button>
+
+            <!-- Map style selection dropdown menu -->
+            <div id="map-style-menu" class="map-style-menu" style="display: none;">
+                <div class="style-option" data-style="standard">
+                    <span class="style-icon">🗺️</span>
+                    <span class="style-name">Standard Map</span>
+                </div>
+                <div class="style-option" data-style="satellite">
+                    <span class="style-icon">🛰️</span>
+                    <span class="style-name">Satellite</span>
+                </div>
+                <div class="style-option" data-style="terrain">
+                    <span class="style-icon">🏔️</span>
+                    <span class="style-name">Terrain</span>
+                </div>
+            </div>
+
+
+            <!-- New Bluetooth button -->
+            <button id="bluetooth-btn" class="map-control-btn" title="Bluetooth Connection">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M6 7L18 17L12 22V2L18 7L6 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" />
+                </svg>
+            </button>
+
+        </div>
+    </div>
+
+    <!-- Popup to show upgrade to VIP -->
+    <div id="vipBlockModal" class="vip-block-modal" style="display: none;">
+        <div class="vip-block-container">
+            <div class="vip-block-header">✨ Unlock All Features with VIP!</div>
+            <div class="vip-block-content">
+                <div class="vip-block-footer">Fix Pokémon GO [Error 12] and Monster Hunter Now GPS issues instantly!
+                    <br>🌟 VIP Exclusive! Connect up to 3 iPhones at the same time for location spoofing. 📱📱📱
+                </div>
+                <div class="vip-block-buttons">
+                    <button class="vip-block-btn vip-block-btn-primary" onclick="purchaseVIP()">💎 Get VIP</button>
+                    <button class="vip-block-btn vip-block-btn-secondary" onclick="hideVIPBlock()">Later</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="libs/leaflet.js"></script>
+    <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+    <script src="map.js"></script>
+
+</body>
+
+</html>
